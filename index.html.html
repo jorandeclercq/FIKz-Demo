@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="nl-BE" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>FIKz — Payroll-input demo</title>
+<style>
+  :root {
+    --accent: #464feb;
+    --accent-soft: #ebefff;
+    --accent-ink: #2c34c9;
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --ink: #1f2430;
+    --ink-soft: #5b6472;
+    --line: #e3e7f0;
+    --ok: #1f9d63;
+    --ok-soft: #e6f6ee;
+    --warn: #d97706;
+    --warn-soft: #fdf3e3;
+    --danger: #dc3545;
+    --danger-soft: #fdeaec;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(20,25,45,.06), 0 8px 24px rgba(20,25,45,.06);
+    --font: "Segoe UI", "Segoe UI Web (West European)", -apple-system, system-ui, Roboto, "Helvetica Neue", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --accent: #7385ff;
+      --accent-soft: #23284a;
+      --accent-ink: #aeb8ff;
+      --bg: #0f1117;
+      --panel: #171a22;
+      --ink: #f1f3f8;
+      --ink-soft: #a3acbd;
+      --line: #2a2f3c;
+      --ok-soft: #16271f;
+      --warn-soft: #2a2113;
+      --danger-soft: #2a1518;
+      --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* ---- Top bar ---- */
+  .topbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 22px; background: var(--panel);
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; letter-spacing: -.4px; }
+  .logo .mark {
+    width: 26px; height: 26px; border-radius: 8px; background: var(--accent);
+    color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 800;
+  }
+  .logo .mark span { transform: translateY(-1px); }
+  .crumb { color: var(--ink-soft); font-size: 13px; }
+  .crumb b { color: var(--ink); font-weight: 600; }
+  .topbar .spacer { flex: 1; }
+  .pill {
+    font-size: 12px; padding: 5px 11px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); font-weight: 600;
+  }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#464feb,#7e5bef);
+    color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  /* ---- Layout ---- */
+  .shell { display: grid; grid-template-columns: 280px 1fr; gap: 20px; max-width: 1180px; margin: 20px auto; padding: 0 20px; align-items: start; }
+  @media (max-width: 880px) { .shell { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  /* ---- Sidebar ---- */
+  .side { padding: 18px; }
+  .side h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-soft); }
+  .deadline { margin: 6px 0 18px; padding: 14px; border-radius: 12px; background: var(--accent-soft); }
+  .deadline .big { font-size: 22px; font-weight: 800; color: var(--accent-ink); letter-spacing: -.5px; }
+  .deadline .sub { font-size: 12px; color: var(--ink-soft); }
+  .progress { height: 7px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 10px; }
+  .progress > i { display: block; height: 100%; width: 60%; background: var(--accent); border-radius: 999px; }
+  .clients { list-style: none; margin: 0; padding: 0; }
+  .clients li { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-radius: 10px; font-size: 13px; }
+  .clients li.active { background: var(--accent-soft); }
+  .clients li .nm { flex: 1; font-weight: 600; }
+  .clients li .pc { color: var(--ink-soft); font-weight: 400; font-size: 11px; display: block; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.wait { background: var(--line); border: 1.5px solid var(--ink-soft); }
+  /* ---- Main ---- */
+  .main { padding: 0; overflow: hidden; }
+  .banner { padding: 11px 22px; background: var(--warn-soft); color: var(--warn); font-size: 12.5px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .head { padding: 20px 24px 6px; }
+  .head h1 { margin: 0; font-size: 19px; letter-spacing: -.3px; }
+  .head p { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; }
+  /* stepper */
+  .stepper { display: flex; gap: 6px; padding: 16px 24px; overflow-x: auto; }
+  .step {
+    flex: 1; min-width: 92px; cursor: pointer; border: 1px solid var(--line); background: var(--panel);
+    border-radius: 11px; padding: 10px 11px; text-align: start; transition: .15s; color: var(--ink-soft);
+  }
+  .step:hover { border-color: var(--accent); }
+  .step .n { font-size: 11px; font-weight: 700; opacity: .7; }
+  .step .t { display: block; font-size: 12.5px; font-weight: 600; margin-top: 2px; color: var(--ink); }
+  .step.on { background: var(--accent); border-color: var(--accent); }
+  .step.on .t, .step.on .n { color: #fff; }
+  .step.done .n::after { content: " ✓"; color: var(--ok); }
+  /* panels */
+  .panel { display: none; padding: 8px 24px 26px; animation: fade .2s ease; }
+  .panel.show { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .lead { font-size: 14px; color: var(--ink-soft); margin: 4px 0 18px; }
+  .lead b { color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .sub { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--ink-soft); margin: 0 0 8px; font-weight: 700; }
+  .box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--panel); }
+  /* trigger list */
+  .trow { display: flex; align-items: center; gap: 11px; padding: 11px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .trow:last-child { border-bottom: 0; }
+  .trow .nm { flex: 1; font-weight: 600; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.wait { background: var(--warn-soft); color: var(--warn); }
+  /* chat */
+  .phone { max-width: 320px; margin: 0 auto; border: 1px solid var(--line); border-radius: 20px; padding: 14px; background: var(--bg); }
+  .bub { padding: 9px 12px; border-radius: 13px; margin-bottom: 8px; font-size: 12.5px; max-width: 85%; }
+  .bub.fikz { background: var(--accent); color: #fff; border-bottom-left-radius: 4px; }
+  .bub.cust { background: var(--panel); border: 1px solid var(--line); margin-inline-start: auto; border-bottom-right-radius: 4px; }
+  .bub .who { font-size: 10px; opacity: .8; font-weight: 700; margin-bottom: 2px; }
+  /* messy input */
+  .paper {
+    background: repeating-linear-gradient(transparent, transparent 21px, var(--line) 22px);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+    font-family: "Comic Sans MS", "Segoe Print", cursive; font-size: 13px; line-height: 22px;
+    transform: rotate(-.6deg); color: var(--ink);
+  }
+  .paper .tt { font-weight: 700; }
+  .whatsapp { background: var(--ok-soft); border: 1px solid var(--ok); color: var(--ink); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+  /* table */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: start; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--ink-soft); }
+  tr.flagged td { background: var(--warn-soft); }
+  td .mini { color: var(--ink-soft); font-size: 11px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.dgr { background: var(--danger-soft); color: var(--danger); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  /* exceptions */
+  .summary { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat { flex: 1; min-width: 130px; border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; }
+  .stat .v { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
+  .stat .l { font-size: 12px; color: var(--ink-soft); }
+  .stat.green .v { color: var(--ok); }
+  .stat.amber .v { color: var(--warn); }
+  .exc { border: 1px solid var(--line); border-inline-start: 4px solid var(--warn); border-radius: 11px; padding: 14px 16px; margin-bottom: 12px; transition: .2s; }
+  .exc.dgr { border-inline-start-color: var(--danger); }
+  .exc .top { display: flex; align-items: flex-start; gap: 10px; }
+  .exc .ic { font-size: 17px; line-height: 1.2; }
+  .exc h4 { margin: 0; font-size: 14px; }
+  .exc p { margin: 3px 0 0; color: var(--ink-soft); font-size: 12.5px; }
+  .exc .acts { display: flex; gap: 8px; margin-top: 12px; }
+  .exc.resolved { border-inline-start-color: var(--ok); opacity: .6; background: var(--ok-soft); }
+  .exc.resolved .acts { display: none; }
+  .exc .done-tag { display: none; font-size: 12px; font-weight: 700; color: var(--ok); margin-top: 10px; }
+  .exc.resolved .done-tag { display: block; }
+  .btn { font: inherit; font-size: 12.5px; font-weight: 600; padding: 8px 15px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: .12s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { background: var(--accent-ink); }
+  .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  /* export */
+  .export-box { text-align: center; padding: 26px; border: 1.5px dashed var(--line); border-radius: 14px; }
+  .export-box .file { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); font-weight: 600; }
+  .learn { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; }
+  .learn b { color: var(--accent-ink); }
+  .navbtns { display: flex; justify-content: space-between; margin-top: 20px; gap: 10px; }
+  .footnote { max-width: 1180px; margin: 14px auto 40px; padding: 0 20px; color: var(--ink-soft); font-size: 11.5px; }
+  .hl { background: var(--accent-soft); color: var(--accent-ink); padding: 0 4px; border-radius: 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo"><span class="mark"><span>F</span></span> FIKz</div>
+    <span class="crumb">Payroll-cyclus · <b>juni 2026</b></span>
+    <span class="spacer"></span>
+    <span class="pill">Variabele-input-jager</span>
+    <div class="avatar">JD</div>
+  </div>
+
+  <div class="shell">
+    <!-- SIDEBAR -->
+    <aside class="card side">
+      <h3>Deze cyclus</h3>
+      <div class="deadline">
+        <div class="big">nog 3 dagen</div>
+        <div class="sub">Deadline sociaal secretariaat · 25 juni</div>
+        <div class="progress"><i></i></div>
+        <div class="sub" style="margin-top:7px">3 van 5 dossiers klaar</div>
+      </div>
+      <h3>Mijn klanten</h3>
+      <ul class="clients">
+        <li><span class="dot ok"></span><span class="nm">Elektro Janssens<span class="pc">PC 149.01 · 12 wn</span></span></li>
+        <li><span class="dot ok"></span><span class="nm">Thuiszorg De Linde<span class="pc">PC 330 · 31 wn</span></span></li>
+        <li><span class="dot ok"></span><span class="nm">Transport Mertens<span class="pc">PC 140.03 · 9 wn</span></span></li>
+        <li class="active"><span class="dot warn"></span><span class="nm">Bouwwerken Van Damme<span class="pc">PC 124 · 20 wn · 3 te checken</span></span></li>
+        <li><span class="dot wait"></span><span class="nm">Schrijnwerk Peeters<span class="pc">PC 126 · 7 wn · wacht op input</span></span></li>
+      </ul>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="card main">
+      <div class="banner">⚙️ Concept-demo · FIKz variabele-input-jager — fictieve data, ter illustratie van het werkende idee.</div>
+      <div class="head">
+        <h1>Bouwwerken Van Damme bvba — juni 2026</h1>
+        <p>Paritair comité 124 (bouw) · 20 werknemers · sociaal secretariaat: Acerta</p>
+      </div>
+
+      <!-- STEPPER -->
+      <div class="stepper" id="stepper">
+        <button class="step" data-step="1"><span class="n">STAP 1</span><span class="t">Trigger</span></button>
+        <button class="step" data-step="2"><span class="n">STAP 2</span><span class="t">Uitvragen</span></button>
+        <button class="step" data-step="3"><span class="n">STAP 3</span><span class="t">Parsen</span></button>
+        <button class="step on" data-step="4"><span class="n">STAP 4</span><span class="t">Controle</span></button>
+        <button class="step" data-step="5"><span class="n">STAP 5</span><span class="t">Validatie</span></button>
+        <button class="step" data-step="6"><span class="n">STAP 6</span><span class="t">Export</span></button>
+      </div>
+
+      <!-- STEP 1 -->
+      <section class="panel" data-panel="1">
+        <p class="lead">FIKz start <b>automatisch 3 werkdagen vóór de deadline</b> en ziet per klant wie nog niets doorgaf. Geen handmatige opvolglijst meer.</p>
+        <div class="box">
+          <div class="trow"><span class="dot ok"></span><span class="nm">Elektro Janssens</span><span class="tag ok">input ontvangen</span></div>
+          <div class="trow"><span class="dot ok"></span><span class="nm">Thuiszorg De Linde</span><span class="tag ok">input ontvangen</span></div>
+          <div class="trow"><span class="dot ok"></span><span class="nm">Transport Mertens</span><span class="tag ok">input ontvangen</span></div>
+          <div class="trow"><span class="dot warn"></span><span class="nm">Bouwwerken Van Damme</span><span class="tag ok">input ontvangen · in controle</span></div>
+          <div class="trow"><span class="dot wait"></span><span class="nm">Schrijnwerk Peeters</span><span class="tag wait">herinnering verstuurd</span></div>
+        </div>
+        <div class="navbtns"><span></span><button class="btn primary" data-go="2">Volgende stap →</button></div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="panel" data-panel="2">
+        <p class="lead">FIKz stuurt elke klant via <b>mail of WhatsApp</b> een concrete checklist — uren, overuren, afwezigheden, onkosten en premies. In de toon van de klant.</p>
+        <div class="phone">
+          <div class="bub fikz"><div class="who">FIKz</div>Dag Marc 👋 Tijd voor de looninput van juni. Kan je doorgeven voor je ploeg?<br>• Gewerkte uren + overuren<br>• Afwezigheden (ziekte/verlof)<br>• Werfvergoedingen & ploegpremies<br>• Nieuwe of vertrokken medewerkers</div>
+          <div class="bub cust"><div class="who">Marc (Van Damme)</div>Top, ik stuur seffens een foto van het urenblad en de rest in 't kort 👍</div>
+          <div class="bub fikz"><div class="who">FIKz</div>Perfect, foto of Excel — allebei goed. Ik verwerk het.</div>
+        </div>
+        <div class="navbtns"><button class="btn" data-go="1">← Terug</button><button class="btn primary" data-go="3">Volgende stap →</button></div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="panel" data-panel="3">
+        <p class="lead">Excel, WhatsApp-tekst, een <b>foto van een urenblad</b> of PDF — FIKz leest het uit en zet het om naar één gestructureerd payroll-bestand. <b>Niemand typt iets over.</b></p>
+        <div class="grid2">
+          <div>
+            <p class="sub">Wat de klant stuurde</p>
+            <div class="paper">
+              <div class="tt">Urenblad juni — ploeg Marc</div>
+              Janssens K. — 160u + 4 overuren<br>
+              De Smet T. — 152u, 1 dag ziek<br>
+              Willems B. — 168u (extra werf Gent)<br>
+              Nieuwe: Aydin — gestart 3/6<br>
+              Onkosten Willems: 1600 brandstof
+            </div>
+            <div class="whatsapp" style="margin-top:12px">💬 "Marc: ploegpremie zoals altijd voor de werf Gent, en Aydin is er bij sinds begin de maand"</div>
+          </div>
+          <div>
+            <p class="sub">Wat FIKz ervan maakt</p>
+            <div class="box" style="padding:6px">
+              <table>
+                <thead><tr><th>Werknemer</th><th>Uren</th><th>Extra</th></tr></thead>
+                <tbody>
+                  <tr><td>Janssens K.</td><td>160u</td><td>4 overuren</td></tr>
+                  <tr><td>De Smet T.</td><td>152u</td><td>1 ziektedag</td></tr>
+                  <tr><td>Willems B.</td><td>168u</td><td>werfpremie Gent</td></tr>
+                  <tr><td>Aydin Y.</td><td>—</td><td>indienst 3/6</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mini" style="margin-top:8px;color:var(--ink-soft)">Gestructureerd, gekoppeld aan de juiste looncodes van Acerta (PC 124).</p>
+          </div>
+        </div>
+        <div class="navbtns"><button class="btn" data-go="2">← Terug</button><button class="btn primary" data-go="4">Volgende stap →</button></div>
+      </section>
+
+      <!-- STEP 4 -->
+      <section class="panel show" data-panel="4">
+        <p class="lead">FIKz <b>vlagt vóór verzending</b> wat niet klopt — zodat de fout niet bij het sociaal secretariaat belandt en je geen correctieronde achteraf hebt.</p>
+        <div class="box" style="padding:6px">
+          <table>
+            <thead><tr><th>Werknemer</th><th>Uren</th><th>Premie</th><th>Onkost</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Janssens K. <div class="mini">160u + 4 ov.</div></td><td>164u</td><td>—</td><td>—</td><td><span class="chip ok">✓ OK</span></td></tr>
+              <tr><td>De Smet T. <div class="mini">1 ziektedag</div></td><td>152u</td><td>—</td><td>—</td><td><span class="chip ok">✓ OK</span></td></tr>
+              <tr class="flagged"><td>Willems B.</td><td><b>168u</b></td><td>werf Gent</td><td><b>€1.600</b></td><td><span class="chip warn">2 vlaggen</span></td></tr>
+              <tr class="flagged"><td>Aydin Y. <div class="mini">indienst 3/6</div></td><td>—</td><td>—</td><td>—</td><td><span class="chip dgr">Dimona?</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap">
+          <span class="chip warn">⚠ 168u in een 38-urenweek (max ±165u)</span>
+          <span class="chip dgr">⛔ Aydin: geen Dimona-aangifte gevonden</span>
+          <span class="chip warn">⚠ Onkost €1.600 — vorige maanden ±€160</span>
+        </div>
+        <div class="navbtns"><button class="btn" data-go="3">← Terug</button><button class="btn primary" data-go="5">Naar validatie →</button></div>
+      </section>
+
+      <!-- STEP 5 -->
+      <section class="panel" data-panel="5">
+        <p class="lead">De consultant ziet in FIKz <b>enkel de uitzonderingen</b> — niet de hele lijst — en keurt goed of corrigeert met één klik.</p>
+        <div class="summary">
+          <div class="stat green"><div class="v">17</div><div class="l">regels automatisch OK</div></div>
+          <div class="stat amber"><div class="v" id="excCount">3</div><div class="l">uitzonderingen te checken</div></div>
+        </div>
+
+        <div class="exc" data-exc>
+          <div class="top"><div class="ic">⚠️</div><div><h4>Willems B. — 168 uren</h4><p>168u overschrijdt de normale 38-urenweek (±165u). Mogelijk overuren die als toeslag moeten i.p.v. gewone uren.</p></div></div>
+          <div class="acts"><button class="btn ok" data-resolve>Goedkeuren als overuren</button><button class="btn" data-resolve>Corrigeren</button></div>
+          <div class="done-tag">✓ Verwerkt</div>
+        </div>
+
+        <div class="exc dgr" data-exc>
+          <div class="top"><div class="ic">⛔</div><div><h4>Aydin Y. — geen Dimona</h4><p>Indienst sinds 3/6, maar FIKz vindt geen Dimona-aangifte. Wettelijk verplicht vóór aanvang. Blokkeer of bevestig.</p></div></div>
+          <div class="acts"><button class="btn ok" data-resolve>Dimona is gebeurd ✓</button><button class="btn" data-resolve>Markeer & blokkeer</button></div>
+          <div class="done-tag">✓ Verwerkt</div>
+        </div>
+
+        <div class="exc" data-exc>
+          <div class="top"><div class="ic">⚠️</div><div><h4>Willems B. — onkost €1.600</h4><p>10× hoger dan de vorige maanden (±€160). Mogelijk een typfout (€160?) of een uitzonderlijke brandstofkost.</p></div></div>
+          <div class="acts"><button class="btn ok" data-resolve>€1.600 klopt</button><button class="btn" data-resolve>Corrigeer naar €160</button></div>
+          <div class="done-tag">✓ Verwerkt</div>
+        </div>
+
+        <div class="navbtns"><button class="btn" data-go="4">← Terug</button><button class="btn primary" id="toExport" disabled>Alles verwerkt — exporteren →</button></div>
+      </section>
+
+      <!-- STEP 6 -->
+      <section class="panel" data-panel="6">
+        <p class="lead">FIKz levert het bestand <b>importklaar voor het sociaal secretariaat</b> en onthoudt de vaste patronen per klant voor de volgende cyclus.</p>
+        <div class="export-box">
+          <div class="file">📄 VanDamme_juni2026_Acerta.xlsx <span class="chip ok">importklaar</span></div>
+          <div style="margin-top:14px"><button class="btn primary">Download importbestand</button> <button class="btn">Stuur naar Acerta-portal</button></div>
+        </div>
+        <div class="learn">🧠 <b>Het brein leerde deze cyclus:</b> werfpremie Gent = standaard voor Willems · ploeg Marc = PC 124-toeslag · onkost-drempel ingesteld op €300. <b>Volgende maand checkt FIKz dit automatisch</b> — minder vlaggen, minder werk.</div>
+        <div class="navbtns"><button class="btn" data-go="5">← Terug</button><button class="btn" data-go="1">Opnieuw bekijken ↺</button></div>
+      </section>
+    </main>
+  </div>
+
+  <p class="footnote">FIKz — <span class="hl">service-as-software</span> voor payroll-input. De KMO stuurt enkel zijn gewone input (mail, WhatsApp, Excel, foto); FIKz verzamelt, parst, controleert en levert schone, importklare data aan het sociaal secretariaat. <b>Mens-in-de-loop</b> enkel bij de uitzonderingen. De eindverantwoordelijkheid voor de loonberekening blijft bij consultant en sociaal secretariaat. · Concept-mockup, fictieve data.</p>
+
+<script>
+(function () {
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+
+  function show(n) {
+    steps.forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-step') === String(n)); });
+    panels.forEach(function (p) { p.classList.toggle('show', p.getAttribute('data-panel') === String(n)); });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  steps.forEach(function (s) {
+    s.addEventListener('click', function () { show(s.getAttribute('data-step')); });
+  });
+  document.querySelectorAll('[data-go]').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-go')); });
+  });
+
+  // Step 5 — resolve exceptions
+  var count = 3;
+  var counter = document.getElementById('excCount');
+  var toExport = document.getElementById('toExport');
+  document.querySelectorAll('[data-exc]').forEach(function (card) {
+    card.querySelectorAll('[data-resolve]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (card.classList.contains('resolved')) return;
+        card.classList.add('resolved');
+        count -= 1;
+        counter.textContent = count;
+        // mark step 5 done
+        steps.forEach(function (s) { if (s.getAttribute('data-step') === '5' && count === 0) s.classList.add('done'); });
+        if (count === 0) {
+          toExport.disabled = false;
+          toExport.addEventListener('click', function () { show(6); }, { once: true });
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
